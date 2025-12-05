@@ -4,7 +4,7 @@ pragma solidity ^0.8.20;
 
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
-import {OFT} from "@layerzerolabs/oft-evm/contracts/OFT.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ERC20Burnable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";
 
 import {IPromptToken} from "./interfaces/IPromptToken.sol";
@@ -12,7 +12,7 @@ import {InvokeWayfinderHandler} from "./interfaces/InvokeWayfinderHandler.sol";
 
 contract PromptToken is
     IPromptToken,
-    OFT,
+    ERC20,
     ReentrancyGuard,
     ERC20Burnable,
     AccessControl
@@ -63,14 +63,9 @@ contract PromptToken is
      */
     mapping(address => WayfinderGateway) public wayfinderGateways;
 
-    constructor(
-        address _lzEndpoint
-    ) OFT(NAME, SYMBOL, _lzEndpoint, address(this)) {
+    constructor() ERC20(NAME, SYMBOL) {
         _grantRole(INVOKE_WAYFINDER_CONFIGURATION_ROLE, msg.sender);
-        // Commeting this check for test on Sepolia
-        // if (block.chainid == 1) {
         _mint(msg.sender, SUPPLY);
-        //}
     }
 
     /**
@@ -207,14 +202,4 @@ contract PromptToken is
         _revokeRole(role, account);
     }
 
-    /**
-     * @dev Leaves the contract without owner. It will not be possible to call
-     * `onlyOwner` functions. Can only be called by the current owner.
-     *
-     * NOTE: Renouncing ownership will leave the contract without an owner,
-     * thereby disabling any functionality that is only available to the owner.
-     */
-    function renounceOwnership() public virtual override onlyOwner {
-        revert("Cannot renounce role");
-    }
 }

@@ -14,7 +14,7 @@ contract DeployScript is Script {
         vm.startBroadcast(deployerPrivateKey);
 
         // Deploy PromptToken
-        PromptToken token = new PromptToken(address(0));
+        PromptToken token = new PromptToken();
         token.transfer(user, 50 ether);
 
         // Deploy bridge
