@@ -7,15 +7,13 @@ import {CantonBridge} from "../src/CantonBridge.sol";
 
 contract DeployScript is Script {
     function run() public {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
+        uint256 deployerPrivateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address relayer = vm.envAddress("RELAYER_ADDRESS");
-        address user = vm.envAddress("USER");
 
         vm.startBroadcast(deployerPrivateKey);
 
         // Deploy PromptToken
         PromptToken token = new PromptToken();
-        token.transfer(user, 50 ether);
 
         // Deploy bridge
         CantonBridge bridge = new CantonBridge(
