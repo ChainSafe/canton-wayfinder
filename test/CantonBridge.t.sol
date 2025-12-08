@@ -24,37 +24,20 @@ contract CantonBridgeTest is Test {
     uint256 constant MIN_AMOUNT = 1 ether;
 
     event DepositToCanton(
-        address indexed token,
-        address indexed sender,
-        bytes32 indexed cantonRecipient,
-        uint256 amount,
-        uint256 nonce
+        address indexed token, address indexed sender, bytes32 indexed cantonRecipient, uint256 amount, uint256 nonce
     );
 
     event WithdrawFromCanton(
-        address indexed token,
-        address indexed recipient,
-        uint256 amount,
-        uint256 nonce,
-        bytes32 cantonTxHash
+        address indexed token, address indexed recipient, uint256 amount, uint256 nonce, bytes32 cantonTxHash
     );
 
-    event TokenMappingAdded(
-        address indexed ethereumToken,
-        bytes32 indexed cantonTokenId
-    );
+    event TokenMappingAdded(address indexed ethereumToken, bytes32 indexed cantonTokenId);
 
     event TokenMappingRemoved(address indexed ethereumToken);
 
-    event RelayerUpdated(
-        address indexed oldRelayer,
-        address indexed newRelayer
-    );
+    event RelayerUpdated(address indexed oldRelayer, address indexed newRelayer);
 
-    event BridgeLimitsUpdated(
-        uint256 maxTransferAmount,
-        uint256 minTransferAmount
-    );
+    event BridgeLimitsUpdated(uint256 maxTransferAmount, uint256 minTransferAmount);
 
     function setUp() public {
         owner = address(this);

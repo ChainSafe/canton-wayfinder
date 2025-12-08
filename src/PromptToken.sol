@@ -10,13 +10,7 @@ import {ERC20Burnable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC2
 import {IPromptToken} from "./interfaces/IPromptToken.sol";
 import {InvokeWayfinderHandler} from "./interfaces/InvokeWayfinderHandler.sol";
 
-contract PromptToken is
-    IPromptToken,
-    ERC20,
-    ReentrancyGuard,
-    ERC20Burnable,
-    AccessControl
-{
+contract PromptToken is IPromptToken, ERC20, ReentrancyGuard, ERC20Burnable, AccessControl {
     /**
      * @notice ERC20 Name of the token: Prompt
      * @dev ERC20 function name() public view returns (string)
@@ -46,8 +40,7 @@ contract PromptToken is
      *      Addresses with this role can set the invokeWayfinderHandlerContractAddress, set the
      *      invokeWayfinderDestination, and grant/revoke the INVOKE_WAYFINDER_CONFIGURATION_ROLE to other addresses
      */
-    bytes32 public constant INVOKE_WAYFINDER_CONFIGURATION_ROLE =
-        DEFAULT_ADMIN_ROLE;
+    bytes32 public constant INVOKE_WAYFINDER_CONFIGURATION_ROLE = DEFAULT_ADMIN_ROLE;
 
     /**
      * @notice WayfinderGateway record stores the details of an WayfinderGateways contract
@@ -88,25 +81,19 @@ contract PromptToken is
      * @param _data Catch-all param to allow the caller to pass additional
      *        data to the handler
      */
-    function invokeWayfinder(
-        address _handlerAddress,
-        uint256 _id,
-        uint256 _promptValue,
-        bytes memory _data
-    ) public payable nonReentrant {
+    function invokeWayfinder(address _handlerAddress, uint256 _id, uint256 _promptValue, bytes memory _data)
+        public
+        payable
+        nonReentrant
+    {
         require(msg.value + _promptValue > 0, "No msg.value or PROMPT");
 
         WayfinderGateway memory gateway = wayfinderGateways[_handlerAddress];
 
-        require(
-            gateway.promptDestinationAddress != address(0),
-            "not a handler"
-        );
+        require(gateway.promptDestinationAddress != address(0), "not a handler");
 
         if (msg.value > 0) {
-            (bool sent, ) = gateway.nativeTokenDestinationAddress.call{
-                value: msg.value
-            }("");
+            (bool sent,) = gateway.nativeTokenDestinationAddress.call{value: msg.value}("");
             require(sent, "Failed to send native token");
         }
 
@@ -116,15 +103,16 @@ contract PromptToken is
         }
 
         // invoke the handler function with all transaction data
-        InvokeWayfinderHandler(_handlerAddress).handleInvokeWayfinder(
-            _msgSender(),
-            gateway.nativeTokenDestinationAddress,
-            gateway.promptDestinationAddress,
-            _id,
-            msg.value,
-            _promptValue,
-            _data
-        );
+        InvokeWayfinderHandler(_handlerAddress)
+            .handleInvokeWayfinder(
+                _msgSender(),
+                gateway.nativeTokenDestinationAddress,
+                gateway.promptDestinationAddress,
+                _id,
+                msg.value,
+                _promptValue,
+                _data
+            );
 
         emit WayfinderInvoked(
             _msgSender(),
@@ -151,15 +139,12 @@ contract PromptToken is
         address _promptDestinationAddress
     ) public onlyRole(INVOKE_WAYFINDER_CONFIGURATION_ROLE) {
         require(
-            _contractAddress != address(0) &&
-                _nativeTokenDestinationAddress != address(0) &&
-                _promptDestinationAddress != address(0),
+            _contractAddress != address(0) && _nativeTokenDestinationAddress != address(0)
+                && _promptDestinationAddress != address(0),
             "Destination addresses cannot be 0x0"
         );
         require(
-            address(
-                wayfinderGateways[_contractAddress].invokeWayfinderHandler
-            ) == address(0),
+            address(wayfinderGateways[_contractAddress].invokeWayfinderHandler) == address(0),
             "Can't overwrite existing gateway"
         );
 
@@ -168,11 +153,7 @@ contract PromptToken is
             promptDestinationAddress: _promptDestinationAddress,
             invokeWayfinderHandler: InvokeWayfinderHandler(_contractAddress)
         });
-        emit WayfinderGatewayRegistered(
-            _contractAddress,
-            _nativeTokenDestinationAddress,
-            _promptDestinationAddress
-        );
+        emit WayfinderGatewayRegistered(_contractAddress, _nativeTokenDestinationAddress, _promptDestinationAddress);
     }
 
     /**
@@ -194,12 +175,8 @@ contract PromptToken is
      * - the caller must have ``role``'s admin role.
      * - the caller must not be the account
      */
-    function revokeRole(
-        bytes32 role,
-        address account
-    ) public virtual override onlyRole(getRoleAdmin(role)) {
+    function revokeRole(bytes32 role, address account) public virtual override onlyRole(getRoleAdmin(role)) {
         require(account != _msgSender(), "Cannot revoke role from self");
         _revokeRole(role, account);
     }
-
 }

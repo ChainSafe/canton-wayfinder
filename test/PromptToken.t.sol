@@ -69,11 +69,7 @@ contract PromptTokenTest is Test {
         token = new PromptToken();
         handler = new MockWayfinderHandler();
 
-        token.addWayfinderHandlerContract(
-            address(handler),
-            nativeDestination,
-            promptDestination
-        );
+        token.addWayfinderHandlerContract(address(handler), nativeDestination, promptDestination);
 
         token.transfer(user, 10000 ether);
     }
@@ -113,11 +109,7 @@ contract PromptTokenTest is Test {
     function test_AddWayfinderHandlerContract_RevertIfNotAdmin() public {
         vm.prank(user);
         vm.expectRevert();
-        token.addWayfinderHandlerContract(
-            makeAddr("handler"),
-            makeAddr("native"),
-            makeAddr("prompt")
-        );
+        token.addWayfinderHandlerContract(makeAddr("handler"), makeAddr("native"), makeAddr("prompt"));
     }
 
     function test_AddWayfinderHandlerContract_RevertOnZeroContractAddress() public {
