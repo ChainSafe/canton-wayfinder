@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/Pausable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
  * @title CantonBridge
@@ -17,37 +17,20 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
 
     // Events
     event DepositToCanton(
-        address indexed token,
-        address indexed sender,
-        bytes32 indexed cantonRecipient,
-        uint256 amount,
-        uint256 nonce
+        address indexed token, address indexed sender, bytes32 indexed cantonRecipient, uint256 amount, uint256 nonce
     );
 
     event WithdrawFromCanton(
-        address indexed token,
-        address indexed recipient,
-        uint256 amount,
-        uint256 nonce,
-        bytes32 cantonTxHash
+        address indexed token, address indexed recipient, uint256 amount, uint256 nonce, bytes32 cantonTxHash
     );
 
-    event TokenMappingAdded(
-        address indexed ethereumToken,
-        bytes32 indexed cantonTokenId
-    );
+    event TokenMappingAdded(address indexed ethereumToken, bytes32 indexed cantonTokenId);
 
     event TokenMappingRemoved(address indexed ethereumToken);
 
-    event RelayerUpdated(
-        address indexed oldRelayer,
-        address indexed newRelayer
-    );
+    event RelayerUpdated(address indexed oldRelayer, address indexed newRelayer);
 
-    event BridgeLimitsUpdated(
-        uint256 maxTransferAmount,
-        uint256 minTransferAmount
-    );
+    event BridgeLimitsUpdated(uint256 maxTransferAmount, uint256 minTransferAmount);
 
     // State variables
     address public relayer;
@@ -69,11 +52,7 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
      * @param _maxTransferAmount Maximum amount per transfer
      * @param _minTransferAmount Minimum amount per transfer
      */
-    constructor(
-        address _relayer,
-        uint256 _maxTransferAmount,
-        uint256 _minTransferAmount
-    ) Ownable(msg.sender) {
+    constructor(address _relayer, uint256 _maxTransferAmount, uint256 _minTransferAmount) Ownable(msg.sender) {
         require(_relayer != address(0), "Invalid relayer address");
         require(_maxTransferAmount > _minTransferAmount, "Invalid limits");
 
@@ -88,30 +67,21 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
      * @param amount Amount to deposit
      * @param cantonRecipient Recipient address on Canton Network (32 bytes)
      */
-    function depositToCanton(
-        address token,
-        uint256 amount,
-        bytes32 cantonRecipient
-    ) external nonReentrant whenNotPaused {
+    function depositToCanton(address token, uint256 amount, bytes32 cantonRecipient)
+        external
+        nonReentrant
+        whenNotPaused
+    {
         require(token != address(0), "Invalid token address");
         require(amount >= minTransferAmount, "Amount below minimum");
         require(amount <= maxTransferAmount, "Amount exceeds maximum");
         require(cantonRecipient != bytes32(0), "Invalid Canton recipient");
-        require(
-            ethereumToCantonToken[token] != bytes32(0),
-            "Token not supported"
-        );
+        require(ethereumToCantonToken[token] != bytes32(0), "Token not supported");
 
         // Lock tokens in bridge
         IERC20(token).safeTransferFrom(msg.sender, address(this), amount);
 
-        emit DepositToCanton(
-            token,
-            msg.sender,
-            cantonRecipient,
-            amount,
-            depositNonce
-        );
+        emit DepositToCanton(token, msg.sender, cantonRecipient, amount, depositNonce);
 
         depositNonce++;
     }
@@ -125,23 +95,19 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
      * @param nonce Canton withdrawal nonce
      * @param cantonTxHash Canton transaction hash for idempotency
      */
-    function withdrawFromCanton(
-        address token,
-        address recipient,
-        uint256 amount,
-        uint256 nonce,
-        bytes32 cantonTxHash
-    ) external nonReentrant whenNotPaused onlyRelayer {
+    function withdrawFromCanton(address token, address recipient, uint256 amount, uint256 nonce, bytes32 cantonTxHash)
+        external
+        nonReentrant
+        whenNotPaused
+        onlyRelayer
+    {
         require(token != address(0), "Invalid token address");
         require(recipient != address(0), "Invalid recipient");
         require(amount >= minTransferAmount, "Amount below minimum");
         require(amount <= maxTransferAmount, "Amount exceeds maximum");
         require(cantonTxHash != bytes32(0), "Invalid Canton tx hash");
         require(!processedCantonTxs[cantonTxHash], "Already processed");
-        require(
-            ethereumToCantonToken[token] != bytes32(0),
-            "Token not supported"
-        );
+        require(ethereumToCantonToken[token] != bytes32(0), "Token not supported");
 
         // Mark as processed to prevent replay
         processedCantonTxs[cantonTxHash] = true;
@@ -158,16 +124,10 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
      * @param ethereumToken Ethereum ERC-20 token address
      * @param cantonTokenId Canton token identifier
      */
-    function addTokenMapping(
-        address ethereumToken,
-        bytes32 cantonTokenId
-    ) external onlyOwner {
+    function addTokenMapping(address ethereumToken, bytes32 cantonTokenId) external onlyOwner {
         require(ethereumToken != address(0), "Invalid token address");
         require(cantonTokenId != bytes32(0), "Invalid Canton token ID");
-        require(
-            ethereumToCantonToken[ethereumToken] == bytes32(0),
-            "Token already mapped"
-        );
+        require(ethereumToCantonToken[ethereumToken] == bytes32(0), "Token already mapped");
 
         ethereumToCantonToken[ethereumToken] = cantonTokenId;
         cantonToEthereumToken[cantonTokenId] = ethereumToken;
@@ -181,10 +141,7 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
      * @param ethereumToken Ethereum ERC-20 token address
      */
     function removeTokenMapping(address ethereumToken) external onlyOwner {
-        require(
-            ethereumToCantonToken[ethereumToken] != bytes32(0),
-            "Token not mapped"
-        );
+        require(ethereumToCantonToken[ethereumToken] != bytes32(0), "Token not mapped");
 
         bytes32 cantonTokenId = ethereumToCantonToken[ethereumToken];
         delete ethereumToCantonToken[ethereumToken];
@@ -211,10 +168,7 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
      * @param _maxTransferAmount New maximum transfer amount
      * @param _minTransferAmount New minimum transfer amount
      */
-    function updateLimits(
-        uint256 _maxTransferAmount,
-        uint256 _minTransferAmount
-    ) external onlyOwner {
+    function updateLimits(uint256 _maxTransferAmount, uint256 _minTransferAmount) external onlyOwner {
         require(_maxTransferAmount > _minTransferAmount, "Invalid limits");
         maxTransferAmount = _maxTransferAmount;
         minTransferAmount = _minTransferAmount;
@@ -243,10 +197,7 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
      * @param token Token address to withdraw
      * @param amount Amount to withdraw
      */
-    function emergencyWithdraw(
-        address token,
-        uint256 amount
-    ) external onlyOwner whenPaused {
+    function emergencyWithdraw(address token, uint256 amount) external onlyOwner whenPaused {
         IERC20(token).safeTransfer(owner(), amount);
     }
 
