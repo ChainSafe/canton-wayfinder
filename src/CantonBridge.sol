@@ -32,6 +32,8 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
 
     event BridgeLimitsUpdated(uint256 maxTransferAmount, uint256 minTransferAmount);
 
+    event EmergencyWithdraw(address indexed token, address indexed to, uint256 amount);
+
     // State variables
     address public relayer;
     uint256 public depositNonce;
@@ -78,8 +80,11 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
         require(cantonRecipient != bytes32(0), "Invalid Canton recipient");
         require(ethereumToCantonToken[token] != bytes32(0), "Token not supported");
 
-        // Lock tokens in bridge
+        // Lock tokens in bridge and verify received amount matches expected
+        uint256 balanceBefore = IERC20(token).balanceOf(address(this));
         IERC20(token).safeTransferFrom(msg.sender, address(this), amount);
+        uint256 received = IERC20(token).balanceOf(address(this)) - balanceBefore;
+        require(received == amount, "Fee-on-transfer tokens not supported");
 
         emit DepositToCanton(token, msg.sender, cantonRecipient, amount, depositNonce);
 
@@ -128,6 +133,7 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
         require(ethereumToken != address(0), "Invalid token address");
         require(cantonTokenId != bytes32(0), "Invalid Canton token ID");
         require(ethereumToCantonToken[ethereumToken] == bytes32(0), "Token already mapped");
+        require(cantonToEthereumToken[cantonTokenId] == address(0), "Canton token already mapped");
 
         ethereumToCantonToken[ethereumToken] = cantonTokenId;
         cantonToEthereumToken[cantonTokenId] = ethereumToken;
@@ -199,6 +205,7 @@ contract CantonBridge is Ownable, Pausable, ReentrancyGuard {
      */
     function emergencyWithdraw(address token, uint256 amount) external onlyOwner whenPaused {
         IERC20(token).safeTransfer(owner(), amount);
+        emit EmergencyWithdraw(token, owner(), amount);
     }
 
     /**

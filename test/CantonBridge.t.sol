@@ -4,6 +4,7 @@ pragma solidity ^0.8.20;
 import "forge-std/Test.sol";
 import "../src/CantonBridge.sol";
 import "./mocks/MockERC20.sol";
+import "./mocks/MockFeeOnTransferToken.sol";
 
 contract CantonBridgeTest is Test {
     CantonBridge public bridge;
@@ -38,6 +39,8 @@ contract CantonBridgeTest is Test {
     event RelayerUpdated(address indexed oldRelayer, address indexed newRelayer);
 
     event BridgeLimitsUpdated(uint256 maxTransferAmount, uint256 minTransferAmount);
+
+    event EmergencyWithdraw(address indexed token, address indexed to, uint256 amount);
 
     function setUp() public {
         owner = address(this);
@@ -111,6 +114,12 @@ contract CantonBridgeTest is Test {
     function test_AddTokenMapping_RevertOnAlreadyMappedToken() public {
         vm.expectRevert("Token already mapped");
         bridge.addTokenMapping(address(token), keccak256("DIFFERENT_ID"));
+    }
+
+    function test_AddTokenMapping_RevertOnAlreadyMappedCantonToken() public {
+        MockERC20 newToken = new MockERC20("NewToken", "NTK", 18);
+        vm.expectRevert("Canton token already mapped");
+        bridge.addTokenMapping(address(newToken), CANTON_TOKEN_ID);
     }
 
     function test_RemoveTokenMapping_Success() public {
@@ -238,6 +247,20 @@ contract CantonBridgeTest is Test {
         token.approve(address(bridge), 100 ether);
         vm.expectRevert(abi.encodeWithSignature("EnforcedPause()"));
         bridge.depositToCanton(address(token), 100 ether, CANTON_RECIPIENT);
+        vm.stopPrank();
+    }
+
+    function test_DepositToCanton_RevertOnFeeOnTransferToken() public {
+        MockFeeOnTransferToken feeToken = new MockFeeOnTransferToken("FeeToken", "FTK", 18, 5);
+        feeToken.mint(user, INITIAL_SUPPLY);
+
+        bytes32 feeTokenCantonId = keccak256("FEE_TOKEN_CANTON_ID");
+        bridge.addTokenMapping(address(feeToken), feeTokenCantonId);
+
+        vm.startPrank(user);
+        feeToken.approve(address(bridge), 100 ether);
+        vm.expectRevert("Fee-on-transfer tokens not supported");
+        bridge.depositToCanton(address(feeToken), 100 ether, CANTON_RECIPIENT);
         vm.stopPrank();
     }
 
@@ -493,6 +516,9 @@ contract CantonBridgeTest is Test {
 
         uint256 ownerBalanceBefore = token.balanceOf(owner);
         uint256 bridgeBalanceBefore = token.balanceOf(address(bridge));
+
+        vm.expectEmit(true, true, false, true);
+        emit EmergencyWithdraw(address(token), owner, 100 ether);
 
         bridge.emergencyWithdraw(address(token), 100 ether);
 
