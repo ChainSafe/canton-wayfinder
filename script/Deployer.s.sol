@@ -22,9 +22,15 @@ contract DeployScript is Script {
             0.001 ether // minTransferAmount
         );
 
+        // Add token mapping so deposits work
+        // Canton token ID can be any non-zero value for local testing
+        bytes32 cantonTokenId = bytes32(uint256(1));
+        bridge.addTokenMapping(address(token), cantonTokenId);
+
         console.log("PromptToken deployed to:", address(token));
         console.log("CantonBridge deployed to:", address(bridge));
         console.log("Relayer address:", relayer);
+        console.log("Token mapping added for PromptToken");
 
         vm.stopBroadcast();
     }
