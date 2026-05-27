@@ -64,3 +64,10 @@ $ forge --help
 $ anvil --help
 $ cast --help
 ```
+
+## License
+
+This project is licensed under the Apache License, Version 2.0. See
+[LICENSE](LICENSE) for the full license text and [NOTICE](NOTICE) for
+attributions of third-party software included in or depended on by this
+project.
